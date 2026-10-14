@@ -53,10 +53,10 @@ class GooglePayPlugin(BasePlugin):
                     "label": N_("Google Pay Button"),
                     "category": "ZenShop Widgets",
                     "content": """
-                        <div class="zenshop-dynamic-widget w-full my-4" data-widget="plugin-widget" data-zenshop-widget="plugin-widget" data-plugin="google_pay">
-                            <button type="button" class="w-full py-3.5 bg-black text-white font-black text-sm hover:bg-slate-800 shadow-lg shadow-black/20 flex items-center justify-center gap-2 rounded-md transition-all active:scale-[0.98]">
-                                <i class="ti ti-brand-google text-xl"></i>
-                                Pay
+                        <div class="zenshop-dynamic-widget w-full my-4" data-widget="plugin-widget" data-zenshop-widget="plugin-widget" data-plugin="google_pay" data-widget-id="google_pay_button_widget">
+                            <button type="button" data-gateway="google_pay" class="w-full py-3.5 bg-black text-white font-black text-sm hover:bg-slate-800 shadow-lg shadow-black/20 flex items-center justify-center gap-2 rounded-md transition-all active:scale-[0.98] zenshop-google-pay-btn" style="background-color: #000000 !important; color: #ffffff !important;">
+                                <i class="ti ti-brand-google text-xl" style="color: #ffffff !important;"></i>
+                                <span style="color: #ffffff !important;">Google Pay</span>
                             </button>
                         </div>
                     """,
