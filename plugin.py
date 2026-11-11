@@ -13,6 +13,7 @@ class GooglePayPlugin(BasePlugin):
     version = "1.0.0"
     description = "Integrates Google Pay payment widget for the storefront."
     author = "ZenShop Team"
+    provides_payment_method = True
 
     def get_extra_settings_schema(self) -> List[Dict[str, Any]]:
         return [
