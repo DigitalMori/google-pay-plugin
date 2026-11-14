@@ -2,6 +2,7 @@ from app.core.i18n import N_
 from typing import List, Dict, Any, Optional
 from fastapi import APIRouter
 from sqlalchemy.orm import Session
+from app.core.payment_methods import PaymentMethodRule
 from app.core.plugins import BasePlugin
 
 
@@ -65,6 +66,10 @@ class GooglePayPlugin(BasePlugin):
                 },
             }
         ]
+
+    def get_payment_method_rules(self) -> List[PaymentMethodRule]:
+        """Google Pay orders require a verified server-side capture flow before placement."""
+        return [PaymentMethodRule(aliases=("google pay", "google_pay", "gpay"), match_substring=True, requires_verified_capture=True)]
 
     def on_enable(self, session: Session) -> None:
         pass
