@@ -7,39 +7,20 @@ from app.core.plugins import BasePlugin
 
 
 class GooglePayPlugin(BasePlugin):
-    """Google Pay integration plugin providing a Google Pay checkout widget."""
+    """Google Pay button. Payments are processed by Stripe Checkout (the Stripe plugin must be enabled
+    and Google Pay active in the Stripe dashboard): Stripe tokenizes the wallet and charges it in the
+    customer's currency, so no separate Google Pay gateway integration is needed."""
 
     id = "google_pay"
     name = "Google Pay"
-    version = "1.0.0"
-    description = "Integrates Google Pay payment widget for the storefront."
+    version = "1.1.0"
+    description = "Google Pay button, processed through Stripe Checkout (requires the Stripe plugin)."
     author = "ZenShop Team"
     provides_payment_method = True
 
     def get_extra_settings_schema(self) -> List[Dict[str, Any]]:
-        return [
-            {
-                "key": "google_pay_merchant_id",
-                "label": N_("Google Pay Merchant ID"),
-                "type": "text",
-                "default": "",
-                "description": N_("Enter your Google Pay Merchant ID."),
-            },
-            {
-                "key": "google_pay_merchant_name",
-                "label": N_("Google Pay Merchant Name"),
-                "type": "text",
-                "default": "ZenShop Store",
-                "description": N_("Enter the business name displayed to customers."),
-            },
-            {
-                "key": "google_pay_environment",
-                "label": N_("Google Pay Environment (TEST/PRODUCTION)"),
-                "type": "text",
-                "default": "TEST",
-                "description": N_("Set to 'TEST' for testing or 'PRODUCTION' for live payments."),
-            }
-        ]
+        # Credentials live in the Stripe plugin: Google Pay is a wallet inside Stripe Checkout.
+        return []
 
     def get_custom_layout_widgets(self) -> List[Dict[str, Any]]:
         return [
