@@ -1,9 +1,14 @@
-from app.core.i18n import N_
+from pathlib import Path
 from typing import List, Dict, Any, Optional
+
+from app.core.i18n import N_
 from fastapi import APIRouter
 from sqlalchemy.orm import Session
 from app.core.payment_methods import PaymentMethodRule
 from app.core.plugins import BasePlugin
+
+_CHECKOUT_BUTTON_TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "checkout_button.html"
+_STOREFRONT_SCRIPTS = ["google_pay/templates/checkout_gateway.jinja2"]
 
 
 class GooglePayPlugin(BasePlugin):
@@ -13,10 +18,25 @@ class GooglePayPlugin(BasePlugin):
 
     id = "google_pay"
     name = "Google Pay"
-    version = "1.1.0"
+    version = "1.2.0"
     description = "Google Pay button, processed through Stripe Checkout (requires the Stripe plugin)."
     author = "ZenShop Team"
     provides_payment_method = True
+
+    def get_checkout_gateway(self) -> Dict[str, Any]:
+        """The Google Pay button of the storefront checkout (the flow is registered by checkout_gateway.jinja2)."""
+        return {
+            "id": self.id,
+            "name": "Google Pay",
+            "slot": "secondary",
+            "button_html": _CHECKOUT_BUTTON_TEMPLATE_PATH.read_text(encoding="utf-8") if _CHECKOUT_BUTTON_TEMPLATE_PATH.exists() else "",
+        }
+
+    def get_storefront_scripts(self) -> List[str]:
+        return list(_STOREFRONT_SCRIPTS)
+
+    def get_storefront_hooks(self) -> Dict[str, List[str]]:
+        return {"storefront_scripts": list(_STOREFRONT_SCRIPTS)}
 
     def get_extra_settings_schema(self) -> List[Dict[str, Any]]:
         # Credentials live in the Stripe plugin: Google Pay is a wallet inside Stripe Checkout.

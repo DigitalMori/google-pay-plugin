@@ -1,0 +1,14 @@
+                // Registers the Google Pay button with the storefront checkout (core hook: CheckoutGatewayProvider).
+                // The wallet is charged by Stripe Checkout: the flow is the Stripe plugin's (window.ZenShopStripeCheckout).
+                (window.ZenShopCheckoutQueue = window.ZenShopCheckoutQueue || []).push({
+                    id: 'google_pay',
+                    name: 'Google Pay',
+                    async start(ctx) {
+                        if (!window.ZenShopStripeCheckout) {
+                            ctx.toast({{ _('Google Pay payments require the Stripe plugin to be enabled.') | tojson }}, false);
+                            ctx.restoreButton();
+                            return true;
+                        }
+                        return window.ZenShopStripeCheckout.start(ctx, { wallet: 'google_pay', label: 'Google Pay' });
+                    },
+                });

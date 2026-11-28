@@ -1,4 +1,5 @@
 {
   "Google Pay Button": "Pulsante Google Pay",
-  "Displays a Google Pay checkout button": "Mostra un pulsante di checkout Google Pay"
+  "Displays a Google Pay checkout button": "Mostra un pulsante di checkout Google Pay",
+  "Google Pay payments require the Stripe plugin to be enabled.": "I pagamenti con Google Pay richiedono il plugin Stripe attivo."
 }
