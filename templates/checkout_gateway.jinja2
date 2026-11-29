@@ -1,14 +1,108 @@
-                // Registers the Google Pay button with the storefront checkout (core hook: CheckoutGatewayProvider).
-                // The wallet is charged by Stripe Checkout: the flow is the Stripe plugin's (window.ZenShopStripeCheckout).
-                (window.ZenShopCheckoutQueue = window.ZenShopCheckoutQueue || []).push({
-                    id: 'google_pay',
-                    name: 'Google Pay',
-                    async start(ctx) {
-                        if (!window.ZenShopStripeCheckout) {
-                            ctx.toast({{ _('Google Pay payments require the Stripe plugin to be enabled.') | tojson }}, false);
-                            ctx.restoreButton();
+                // Google Pay (Google Pay API) at the storefront checkout (core hook: CheckoutGatewayProvider).
+                // The amount comes from the server (POST /api/v1/wallets/google_pay/config, priced with VAT like the
+                // order). The processor plugin chooses the flow (core contract app.core.wallets):
+                //   "token": Google tokenizes for the processor's gateway; POST .../pay charges the token;
+                //   "sdk":   the processor's SDK builds the Google Pay request (walletMethods) and confirms the payment;
+                // either way window.ZenShopWalletProcessors[processor_id].handleAction(action, paymentData) runs the
+                // processor's browser step (3-D Secure, SDK confirmation), then POST .../confirm places the order.
+                (() => {
+                    const NONCE = {{ (script_nonce() if script_nonce is defined else '') | tojson }};
+                    const API = '/api/v1/wallets/google_pay';
+                    const T = {
+                        unavailable: {{ _('Google Pay is not available on this device or browser.') | tojson }},
+                        failed: {{ _('The Google Pay payment was not completed.') | tojson }},
+                        success: {{ _('Order confirmed:') | tojson }},
+                        simulation: {{ _('Simulation') | tojson }},
+                    };
+                    let payJs = null;
+                    const loadPayJs = () => payJs || (payJs = new Promise((resolve, reject) => {
+                        if (window.google && window.google.payments) return resolve();
+                        const script = document.createElement('script');
+                        script.src = 'https://pay.google.com/gp/p/js/pay.js';
+                        if (NONCE) script.nonce = NONCE;
+                        script.onload = resolve;
+                        script.onerror = () => { payJs = null; reject(new Error(T.unavailable)); };
+                        document.head.appendChild(script);
+                    }));
+                    const post = async (ctx, path, body) => {
+                        const res = await fetch(`${API}/${path}`, {
+                            method: 'POST', headers: ctx.headers, credentials: 'same-origin', body: JSON.stringify(body),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) throw new Error(ctx.translateApiError(data.detail) || T.failed);
+                        return data;
+                    };
+
+                    // No processor able to charge Google Pay: the button is hidden instead of failing on click.
+                    fetch(`${API}/processors`, { credentials: 'same-origin' })
+                        .then(res => res.ok ? res.json() : [])
+                        .then(list => {
+                            if (Array.isArray(list) && list.length) return;
+                            document.querySelectorAll('[data-gateway="google_pay"]').forEach(btn => {
+                                (btn.closest('[data-plugin="google_pay"]') || btn).style.display = 'none';
+                            });
+                        })
+                        .catch(() => {});
+
+                    (window.ZenShopCheckoutQueue = window.ZenShopCheckoutQueue || []).push({
+                        id: 'google_pay',
+                        name: 'Google Pay',
+                        async start(ctx) {
+                            try {
+                                const gp = await fetch('/api/v1/plugins/google-pay/config', { credentials: 'same-origin' }).then(r => r.json());
+                                const body = { items: ctx.items, ...ctx.common, currency: ctx.currency, processor_id: gp.processor || undefined };
+                                const config = await post(ctx, 'config', body);
+                                const processor = (window.ZenShopWalletProcessors || {})[config.processor_id] || {};
+                                const sdkFlow = config.flow === 'sdk';
+                                let token = '';
+                                let paymentData = null;
+                                if (config.simulated) {
+                                    token = JSON.stringify({ id: 'tok_simulated' });  // development only: nothing is charged
+                                } else {
+                                    if (!gp.ready) throw new Error(T.unavailable);
+                                    if (sdkFlow && typeof processor.walletMethods !== 'function') throw new Error(T.failed);
+                                    await loadPayJs();
+                                    const options = NONCE ? { environment: gp.environment, nonce: NONCE } : { environment: gp.environment };
+                                    const client = new google.payments.api.PaymentsClient(options);
+                                    const card = { type: 'CARD', parameters: { allowedAuthMethods: gp.auth_methods, allowedCardNetworks: gp.networks } };
+                                    let methods = [{ ...card, tokenizationSpecification: config.tokenization }];
+                                    const merchantInfo = { merchantName: gp.merchant_name || document.title };
+                                    if (gp.merchant_id) merchantInfo.merchantId = gp.merchant_id;
+                                    if (sdkFlow) {
+                                        // The processor's SDK supplies the payment methods (with its tokenization) and merchant data.
+                                        const sdk = await processor.walletMethods(config);
+                                        methods = sdk.allowedPaymentMethods;
+                                        Object.assign(merchantInfo, sdk.merchantInfo || {});
+                                    }
+                                    const ready = await client.isReadyToPay({ apiVersion: 2, apiVersionMinor: 0, allowedPaymentMethods: methods });
+                                    if (!ready || !ready.result) throw new Error(T.unavailable);
+                                    paymentData = await client.loadPaymentData({
+                                        apiVersion: 2, apiVersionMinor: 0, merchantInfo, allowedPaymentMethods: methods,
+                                        transactionInfo: {
+                                            totalPriceStatus: 'FINAL', totalPrice: config.amount,
+                                            currencyCode: config.currency, countryCode: config.country_code,
+                                        },
+                                    });
+                                    if (!sdkFlow) token = paymentData.paymentMethodData.tokenizationData.token;
+                                }
+                                let result = await post(ctx, 'pay', { ...body, token, processor_id: config.processor_id });
+                                if (result.status === 'requires_action') {
+                                    if (typeof processor.handleAction !== 'function') throw new Error(T.failed);
+                                    await processor.handleAction(result.client_action, paymentData);
+                                    result = await post(ctx, 'confirm', { reference: result.reference, processor_id: config.processor_id });
+                                }
+                                if (result.status !== 'succeeded') throw new Error(result.message || T.failed);
+                                localStorage.removeItem('zenshop_cart');
+                                localStorage.removeItem('zenshop_discount_codes');
+                                window.dispatchEvent(new Event('zenshop:cart-updated'));
+                                ctx.toast(`Google Pay${config.simulated ? ` (${T.simulation})` : ''}: ${T.success} ${result.order_number}`, true);
+                                setTimeout(() => { window.location.href = '/profile'; }, 1200);
+                            } catch (err) {
+                                // The customer closed the Google Pay sheet: nothing to report.
+                                if (!(err && err.statusCode === 'CANCELED')) ctx.toast((err && err.message) || T.failed, false);
+                                ctx.restoreButton();
+                            }
                             return true;
-                        }
-                        return window.ZenShopStripeCheckout.start(ctx, { wallet: 'google_pay', label: 'Google Pay' });
-                    },
-                });
+                        },
+                    });
+                })();

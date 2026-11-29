@@ -12,16 +12,29 @@ _STOREFRONT_SCRIPTS = ["google_pay/templates/checkout_gateway.jinja2"]
 
 
 class GooglePayPlugin(BasePlugin):
-    """Google Pay button. Payments are processed by Stripe Checkout (the Stripe plugin must be enabled
-    and Google Pay active in the Stripe dashboard): Stripe tokenizes the wallet and charges it in the
-    customer's currency, so no separate Google Pay gateway integration is needed."""
+    """Google Pay with the Google Pay API: the wallet runs in the browser and its encrypted token is charged
+    by any enabled payment plugin that processes Google Pay (core contract ``app.core.wallets``; e.g. the
+    Stripe plugin 2.3+). The amount always comes from the server-side quote, VAT included."""
 
     id = "google_pay"
     name = "Google Pay"
-    version = "1.2.0"
-    description = "Google Pay button, processed through Stripe Checkout (requires the Stripe plugin)."
+    version = "2.0.0"
+    description = "Google Pay button (Google Pay API). Charged by an enabled payment plugin that processes Google Pay tokens, such as Stripe."
     author = "ZenShop Team"
     provides_payment_method = True
+
+    def get_api_router(self) -> Optional[APIRouter]:
+        """GET /api/v1/plugins/google-pay/config: environment, merchant data and card networks."""
+        from app.plugins.google_pay.router import router
+        return router
+
+    def get_storefront_csp_sources(self) -> Dict[str, List[str]]:
+        """pay.js and the Google Pay sheet."""
+        return {
+            "script-src": ["https://pay.google.com"],
+            "frame-src": ["https://pay.google.com"],
+            "connect-src": ["https://pay.google.com"],
+        }
 
     def get_checkout_gateway(self) -> Dict[str, Any]:
         """The Google Pay button of the storefront checkout (the flow is registered by checkout_gateway.jinja2)."""
@@ -39,8 +52,28 @@ class GooglePayPlugin(BasePlugin):
         return {"storefront_scripts": list(_STOREFRONT_SCRIPTS)}
 
     def get_extra_settings_schema(self) -> List[Dict[str, Any]]:
-        # Credentials live in the Stripe plugin: Google Pay is a wallet inside Stripe Checkout.
-        return []
+        return [
+            {
+                "key": "google_pay_production", "label": N_("Production mode"), "type": "boolean", "default": False,
+                "description": N_("Off: Google's TEST environment (dummy cards, no approval needed). On: real cards; needs the Google merchant ID and Google's approval of the integration."),
+            },
+            {
+                "key": "google_pay_merchant_id", "label": N_("Google merchant ID"), "type": "text", "default": "",
+                "description": N_("From the Google Pay & Wallet Console (12-18 characters). Required in production."),
+            },
+            {
+                "key": "google_pay_merchant_name", "label": N_("Merchant name"), "type": "text", "default": "",
+                "description": N_("Shown in the Google Pay sheet. Empty: the store name."),
+            },
+            {
+                "key": "google_pay_processor", "label": N_("Payment processor"), "type": "text", "default": "",
+                "description": N_("Plugin id of the processor that charges Google Pay (e.g. stripe). Empty: the first enabled one."),
+            },
+            {
+                "key": "google_pay_networks", "label": N_("Card networks"), "type": "text", "default": "MASTERCARD,VISA,AMEX",
+                "description": N_("Comma-separated: AMEX, DISCOVER, INTERAC, JCB, MASTERCARD, VISA."),
+            },
+        ]
 
     def get_custom_layout_widgets(self) -> List[Dict[str, Any]]:
         return [

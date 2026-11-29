@@ -1,5 +1,18 @@
 {
   "Google Pay Button": "Pulsante Google Pay",
   "Displays a Google Pay checkout button": "Mostra un pulsante di checkout Google Pay",
-  "Google Pay payments require the Stripe plugin to be enabled.": "I pagamenti con Google Pay richiedono il plugin Stripe attivo."
+  "Production mode": "Modalità produzione",
+  "Off: Google's TEST environment (dummy cards, no approval needed). On: real cards; needs the Google merchant ID and Google's approval of the integration.": "Spenta: ambiente TEST di Google (carte di prova, nessuna approvazione). Accesa: carte reali; servono l'ID esercente Google e l'approvazione dell'integrazione da parte di Google.",
+  "Google merchant ID": "ID esercente Google",
+  "From the Google Pay & Wallet Console (12-18 characters). Required in production.": "Dalla Google Pay & Wallet Console (12-18 caratteri). Obbligatorio in produzione.",
+  "Merchant name": "Nome esercente",
+  "Shown in the Google Pay sheet. Empty: the store name.": "Mostrato nella finestra di Google Pay. Vuoto: il nome del negozio.",
+  "Payment processor": "Gestore di pagamento",
+  "Plugin id of the processor that charges Google Pay (e.g. stripe). Empty: the first enabled one.": "Id del plugin che addebita Google Pay (es. stripe). Vuoto: il primo attivo.",
+  "Card networks": "Circuiti delle carte",
+  "Comma-separated: AMEX, DISCOVER, INTERAC, JCB, MASTERCARD, VISA.": "Separati da virgola: AMEX, DISCOVER, INTERAC, JCB, MASTERCARD, VISA.",
+  "Google Pay is not available on this device or browser.": "Google Pay non è disponibile su questo dispositivo o browser.",
+  "The Google Pay payment was not completed.": "Il pagamento con Google Pay non è stato completato.",
+  "Order confirmed:": "Ordine confermato:",
+  "Simulation": "Simulazione"
 }
