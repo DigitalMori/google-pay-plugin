@@ -18,7 +18,7 @@ class GooglePayPlugin(BasePlugin):
 
     id = "google_pay"
     name = "Google Pay"
-    version = "2.0.0"
+    version = "2.0.1"
     description = "Google Pay button (Google Pay API). Charged by an enabled payment plugin that processes Google Pay tokens, such as Stripe."
     author = "ZenShop Team"
     provides_payment_method = True
@@ -66,12 +66,22 @@ class GooglePayPlugin(BasePlugin):
                 "description": N_("Shown in the Google Pay sheet. Empty: the store name."),
             },
             {
-                "key": "google_pay_processor", "label": N_("Payment processor"), "type": "text", "default": "",
+                "key": "google_pay_processor", "label": N_("Payment processor"), "type": "select", "default": "",
+                "options": [
+                    {"value": "", "label": N_("Auto (first enabled)")},
+                    {"value": "stripe", "label": "Stripe (stripe)"},
+                ],
                 "description": N_("Plugin id of the processor that charges Google Pay (e.g. stripe). Empty: the first enabled one."),
             },
             {
-                "key": "google_pay_networks", "label": N_("Card networks"), "type": "text", "default": "MASTERCARD,VISA,AMEX",
-                "description": N_("Comma-separated: AMEX, DISCOVER, INTERAC, JCB, MASTERCARD, VISA."),
+                "key": "google_pay_networks", "label": N_("Card networks"), "type": "select", "default": "MASTERCARD,VISA,AMEX",
+                "options": [
+                    "MASTERCARD,VISA,AMEX",
+                    "MASTERCARD,VISA",
+                    "MASTERCARD,VISA,AMEX,DISCOVER,JCB",
+                    "MASTERCARD,VISA,AMEX,DISCOVER,INTERAC,JCB",
+                ],
+                "description": N_("Card networks accepted by Google Pay."),
             },
         ]
 
